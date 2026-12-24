@@ -47,6 +47,10 @@ export class CreateHymnDto {
   bibleVerse?: string;
 
   @IsOptional()
+  @IsString()
+  chorus?: string;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   tags?: string[];

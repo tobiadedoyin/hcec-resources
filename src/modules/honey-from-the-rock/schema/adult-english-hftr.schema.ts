@@ -27,6 +27,9 @@ export class AdultEnglishHFTR {
   introduction?: string;
 
   @Prop({ type: [String], default: [] })
+  lessonOutline?: string[];
+
+  @Prop({ type: [String], default: [] })
   questions: string[];
 
   @Prop({ type: [String], default: [] })

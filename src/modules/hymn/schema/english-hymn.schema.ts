@@ -35,6 +35,9 @@ export class EnglishHymn {
   @Prop({ type: String })
   bibleVerse?: string;
 
+  @Prop({ type: String })
+  chorus?: string;
+
   @Prop({ type: [String], default: [] })
   tags?: string[];
 

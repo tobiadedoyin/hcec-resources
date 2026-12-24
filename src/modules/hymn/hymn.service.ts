@@ -1,11 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
-import { HymnLanguage } from "src/enum/hymn.enum";
+import { HymnLanguage } from "../../enum/hymn.enum";
+import { extractDocumentContent } from "../../helper/document-text-extractor";
 import { AddVerseDto } from "./dto/add-verse.dto";
 import { CreateHymnDto } from "./dto/create-hymn.dto";
 import { HymnSearchQuery } from "./dto/hymn-search-query";
 import { UpdateHymnDto } from "./dto/update-hymn.dto";
+import { UploadHymnDto } from "./dto/upload-hymn.dto";
+import { parseHymnsDocument } from "./hymn-parser.helper";
 import { EnglishHymn, EnglishHymnDocument } from "./schema/english-hymn.schema";
 import { YorubaHymn, YorubaHymnDocument } from "./schema/yoruba-hymn.schema";
 
@@ -32,6 +35,104 @@ export class HymnService {
     return {
       message: 'Hymn created successfully',
       data: hymn,
+    };
+  }
+
+  // Upload and parse hymn document (.docx, .pdf, .txt)
+  async uploadDocument(
+    file: Express.Multer.File,
+    dto: UploadHymnDto,
+  ) {
+    const language = dto.language ?? HymnLanguage.YORUBA;
+    const overwrite = Boolean(dto.overwrite);
+
+    const extracted = await extractDocumentContent(file);
+    const parsedHymns = parseHymnsDocument(extracted, language);
+
+    if (parsedHymns.length === 0) {
+      throw new BadRequestException(
+        'Could not parse any hymns from the uploaded document. Please verify the document format.',
+      );
+    }
+
+    const model: Model<any> =
+      language === HymnLanguage.ENGLISH
+        ? this.englishHymnModel
+        : this.yorubaHymnModel;
+
+    const numbers = parsedHymns.map((h) => h.number);
+    const existingDocs = await model
+      .find({ number: { $in: numbers } }, { number: 1 })
+      .lean();
+    const existingSet = new Set<number>(
+      existingDocs.map((d: any) => Number(d.number)),
+    );
+
+    const bulkOps: any[] = [];
+    const createdNumbers: number[] = [];
+    const updatedNumbers: number[] = [];
+    const skipped: Array<{ number: number; title: string; reason: string }> =
+      [];
+
+    for (const hymn of parsedHymns) {
+      const exists = existingSet.has(hymn.number);
+
+      if (exists && !overwrite) {
+        skipped.push({
+          number: hymn.number,
+          title: hymn.title,
+          reason: `Hymn #${hymn.number} already exists`,
+        });
+        continue;
+      }
+
+      const payload: Record<string, any> = {
+        language: hymn.language,
+        number: hymn.number,
+        title: hymn.title,
+        tune: hymn.tune ?? null,
+        author: hymn.author ?? null,
+        bibleVerse: hymn.bibleVerse ?? null,
+        chorus: hymn.chorus ?? null,
+        tags: hymn.tags,
+        verses: hymn.verses,
+      };
+
+      if (exists) {
+        bulkOps.push({
+          updateOne: {
+            filter: { number: hymn.number },
+            update: { $set: payload },
+          },
+        });
+        updatedNumbers.push(hymn.number);
+      } else {
+        bulkOps.push({
+          insertOne: {
+            document: payload,
+          },
+        });
+        createdNumbers.push(hymn.number);
+      }
+    }
+
+    if (bulkOps.length > 0) {
+      await model.bulkWrite(bulkOps, { ordered: false });
+    }
+
+    return {
+      message: `Processed ${parsedHymns.length} ${language} hymn(s): ${createdNumbers.length} created, ${updatedNumbers.length} updated, ${skipped.length} skipped`,
+      data: {
+        language,
+        totalParsed: parsedHymns.length,
+        createdCount: createdNumbers.length,
+        updatedCount: updatedNumbers.length,
+        skippedCount: skipped.length,
+        createdNumbers,
+        updatedNumbers,
+        skipped,
+        sample: parsedHymns.slice(0, 5),
+      },
     };
   }
 

@@ -11,6 +11,10 @@ import {
   AdultFRENCHHFTRSchema,
 } from './schema/adult-french-hftr.schema';
 import {
+  AdultYorubaHFTR,
+  AdultYorubaHFTRSchema,
+} from './schema/adult-yoruba-hftr.schema';
+import {
   ChildrenEnglishHFTR,
   ChildrenEnglishHFTRSchema,
 } from './schema/children-english-hftr.schema';
@@ -18,14 +22,20 @@ import {
   ChildrenFRENCHHFTR,
   ChildrenFRENCHHFTRSchema,
 } from './schema/children-french-hftr.schema';
+import {
+  ChildrenYorubaHFTR,
+  ChildrenYorubaHFTRSchema,
+} from './schema/children-yoruba-hftr.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: ChildrenEnglishHFTR.name, schema: ChildrenEnglishHFTRSchema },
       { name: ChildrenFRENCHHFTR.name, schema: ChildrenFRENCHHFTRSchema },
+      { name: ChildrenYorubaHFTR.name, schema: ChildrenYorubaHFTRSchema },
       { name: AdultFRENCHHFTR.name, schema: AdultFRENCHHFTRSchema },
       { name: AdultEnglishHFTR.name, schema: AdultEnglishHFTRSchema },
+      { name: AdultYorubaHFTR.name, schema: AdultYorubaHFTRSchema },
     ]),
   ],
   controllers: [HFTRController],
