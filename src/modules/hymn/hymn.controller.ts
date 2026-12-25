@@ -3,6 +3,7 @@ https://docs.nestjs.com/controllers#controllers
 */
 
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,12 +12,17 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { HymnLanguage } from 'src/enum/hymn.enum';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { HymnLanguage } from '../../enum/hymn.enum';
 import { AddVerseDto } from './dto/add-verse.dto';
 import { CreateHymnDto } from './dto/create-hymn.dto';
 import { HymnSearchQuery } from './dto/hymn-search-query';
 import { UpdateHymnDto } from './dto/update-hymn.dto';
+import { UploadHymnDto } from './dto/upload-hymn.dto';
 import { HymnService } from './hymn.service';
 @Controller('hymns')
 export class HymnsController {
@@ -33,6 +39,25 @@ export class HymnsController {
   @Post()
   create(@Body() dto: CreateHymnDto) {
     return this.hymnService.create(dto);
+  }
+
+  @Post('upload')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 100 * 1024 * 1024 },
+    }),
+  )
+  uploadDocument(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() dto: UploadHymnDto,
+  ) {
+    if (!file) {
+      throw new BadRequestException(
+        'Document file is required (form field: "file")',
+      );
+    }
+    return this.hymnService.uploadDocument(file, dto);
   }
 
   @Get()

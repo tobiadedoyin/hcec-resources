@@ -1,23 +1,29 @@
-import { Type } from 'class-transformer';
 import {
   IsArray,
   IsDateString,
+  IsEnum,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
-  ValidateNested,
 } from 'class-validator';
+import { HftrLanguage, HftrType } from '../../../enum/hftr.enum';
 
-export class CreateLessonDto {
+export class CreateHftrDto {
+  @IsNotEmpty()
+  @IsEnum(HftrType)
+  type: HftrType;
+
+  @IsNotEmpty()
+  @IsEnum(HftrLanguage)
+  language: HftrLanguage;
+
   @IsNotEmpty()
   @IsString()
   topic: string;
 
   @IsNotEmpty()
-  @IsNumber()
-  @Type(() => Number)
-  lessonNumber: number;
+  @IsString()
+  lesson: string;
 
   @IsNotEmpty()
   @IsDateString()
@@ -33,7 +39,7 @@ export class CreateLessonDto {
 
   @IsOptional()
   @IsString()
-  text?: string;
+  verse?: string;
 
   @IsOptional()
   @IsString()
@@ -46,9 +52,21 @@ export class CreateLessonDto {
 
   @IsOptional()
   @IsArray()
+  @IsString({ each: true })
   questions?: string[];
 
   @IsOptional()
-  @IsString()
+  @IsArray()
+  @IsString({ each: true })
   lifeApplication?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  focus?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pointForAction?: string[];
 }

@@ -42,9 +42,11 @@
     "express-rate-limit": "^8.0.1",
     "handlebars": "^4.7.8",
     "helmet": "^8.1.0",
+    "mammoth": "^1.13.1",
     "mongoose": "^8.17.1",
     "passport": "^0.7.0",
-    "passport-jwt": "^4.0.1"
+    "passport-jwt": "^4.0.1",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.10",
@@ -80,6 +82,9 @@
       "ts"
     ],
     "rootDir": "src",
+    "moduleNameMapper": {
+      "^src/(.*)$": "<rootDir>/$1"
+    },
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
